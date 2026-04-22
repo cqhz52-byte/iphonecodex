@@ -1,0 +1,35 @@
+{
+  "name": "Codex 控制台",
+  "short_name": "Codex",
+  "description": "手机端控制本地 Codex 任务并接收推送通知",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f0f1a",
+  "theme_color": "#1a1a2e",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "新建任务",
+      "short_name": "新任务",
+      "url": "/?new=1",
+      "description": "快速新建 Codex 任务"
+    }
+  ]
+}

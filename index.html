@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#1a1a2e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Codex 控制台" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <title>Codex 控制台</title>
+  <style>
+    /* ── 基础重置 ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { font-size: 16px; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: #0f0f1a;
+      color: #e0e0f0;
+      min-height: 100dvh;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right)
+               env(safe-area-inset-bottom) env(safe-area-inset-left);
+    }
+
+    /* ── 布局 ── */
+    .app {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 12px 14px 80px;
+    }
+
+    h1 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: #a0b4ff;
+      margin-bottom: 18px;
+      padding-top: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ── 卡片 ── */
+    .card {
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .card h2 {
+      font-size: 0.85rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #6070c0;
+      margin-bottom: 12px;
+    }
+
+    /* ── 表单控件 ── */
+    input[type="text"], input[type="password"], textarea {
+      width: 100%;
+      background: #0d0d1f;
+      border: 1px solid #333366;
+      border-radius: 8px;
+      color: #e0e0f0;
+      font-size: 0.95rem;
+      padding: 10px 12px;
+      outline: none;
+      resize: vertical;
+      font-family: inherit;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus,
+    input[type="password"]:focus,
+    textarea:focus { border-color: #6688ff; }
+
+    /* ── 按钮 ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, transform 0.1s;
+      white-space: nowrap;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: #4455ff; color: #fff; }
+    .btn-secondary { background: #2a2a4a; color: #b0b8ff; }
+    .btn-success  { background: #1a6640; color: #90ffb0; }
+    .btn-sm { padding: 7px 14px; font-size: 0.85rem; }
+
+    /* ── 状态徽章 ── */
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 20px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-queued  { background: #2a2a4a; color: #8090cc; }
+    .badge-running { background: #1a3a6a; color: #70aaff; }
+    .badge-done    { background: #0d3320; color: #60e090; }
+    .badge-failed  { background: #3a1020; color: #ff7070; }
+
+    /* ── 状态提示 ── */
+    .status-bar {
+      font-size: 0.82rem;
+      color: #8090b0;
+      margin-top: 8px;
+      min-height: 1.2em;
+    }
+    .status-bar.ok   { color: #60e090; }
+    .status-bar.err  { color: #ff7070; }
+    .status-bar.info { color: #70aaff; }
+
+    /* ── 任务列表 ── */
+    .task-item {
+      border: 1px solid #2a2a4a;
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      cursor: pointer;
+      transition: border-color 0.2s, background 0.2s;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .task-item:hover, .task-item.selected {
+      border-color: #4455ff;
+      background: #16162a;
+    }
+    .task-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+    .task-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .task-time {
+      font-size: 0.72rem;
+      color: #6070a0;
+      white-space: nowrap;
+    }
+
+    /* ── 任务详情 ── */
+    .detail-meta {
+      font-size: 0.82rem;
+      color: #8090b0;
+      margin-bottom: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 20px;
+    }
+    .detail-section {
+      margin-top: 14px;
+    }
+    .detail-section-title {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #5060a0;
+      margin-bottom: 6px;
+    }
+    pre.code-block {
+      background: #0a0a18;
+      border: 1px solid #222244;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 0.78rem;
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+      color: #b0c0f0;
+      max-height: 280px;
+      overflow-y: auto;
+    }
+    .prompt-item {
+      background: #101028;
+      border-left: 3px solid #4455ff;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      color: #c0ccff;
+      margin-bottom: 6px;
+      border-radius: 0 6px 6px 0;
+    }
+
+    /* ── 输入行 ── */
+    .input-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .input-row textarea { flex: 1; min-height: 80px; }
+    .input-row button { align-self: flex-end; }
+
+    /* ── 无任务提示 ── */
+    .empty-hint {
+      text-align: center;
+      color: #404060;
+      padding: 30px 0;
+      font-size: 0.88rem;
+    }
+
+    /* ── 加载动画 ── */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner {
+      width: 14px; height: 14px;
+      border: 2px solid #4455ff;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+      display: inline-block;
+    }
+
+    /* ── 分割线 ── */
+    hr.divider {
+      border: none;
+      border-top: 1px solid #1e1e38;
+      margin: 14px 0;
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+  <h1>⚡ Codex 控制台</h1>
+
+  <!-- ① 连接设置 -->
+  <div class="card" id="card-settings">
+    <h2>连接设置</h2>
+    <input type="password" id="input-token" placeholder="AUTH_TOKEN（未设置可留空）" autocomplete="off" />
+    <div style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn btn-success btn-sm" id="btn-enable-push">🔔 启用推送通知</button>
+      <button class="btn btn-secondary btn-sm" id="btn-disable-push" style="display:none">🔕 取消订阅</button>
+    </div>
+    <div class="status-bar" id="push-status">正在加载配置...</div>
+  </div>
+
+  <!-- ② 新任务 -->
+  <div class="card" id="card-new-task">
+    <h2>发送新任务</h2>
+    <textarea id="input-prompt" rows="3" placeholder="输入要让 Codex 执行的任务..."></textarea>
+    <div class="input-row" style="margin-top:8px;">
+      <button class="btn btn-primary" id="btn-send" style="width:100%">🚀 发送给 Codex</button>
+    </div>
+    <div class="status-bar" id="send-status"></div>
+  </div>
+
+  <!-- ③ 任务列表 -->
+  <div class="card" id="card-tasks">
+    <h2 style="display:flex;justify-content:space-between;align-items:center;">
+      任务列表
+      <button class="btn btn-secondary btn-sm" id="btn-refresh">↻ 刷新</button>
+    </h2>
+    <div id="task-list">
+      <div class="empty-hint">暂无任务</div>
+    </div>
+  </div>
+
+  <!-- ④ 任务详情 -->
+  <div class="card" id="card-detail" style="display:none;">
+    <h2 style="display:flex;justify-content:space-between;align-items:center;">
+      任务详情
+      <button class="btn btn-secondary btn-sm" id="btn-close-detail">✕ 关闭</button>
+    </h2>
+    <div id="detail-content"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ── 状态 ────────────────────────────────────────────────────────────────────
+  let authToken = "";          // 来自输入框
+  let vapidPublicKey = "";     // 来自 /api/config
+  let pushSubscription = null; // 当前 PushSubscription 对象
+  let selectedTaskId = null;   // 当前展开的任务 ID
+  let tasks = [];              // 任务列表缓存
+  let pollTimer = null;        // 轮询定时器
+
+  // ── DOM ──────────────────────────────────────────────────────────────────────
+  const inputToken    = document.getElementById("input-token");
+  const btnEnablePush = document.getElementById("btn-enable-push");
+  const btnDisablePush = document.getElementById("btn-disable-push");
+  const pushStatus    = document.getElementById("push-status");
+  const inputPrompt   = document.getElementById("input-prompt");
+  const btnSend       = document.getElementById("btn-send");
+  const sendStatus    = document.getElementById("send-status");
+  const taskList      = document.getElementById("task-list");
+  const cardDetail    = document.getElementById("card-detail");
+  const detailContent = document.getElementById("detail-content");
+  const btnCloseDetail = document.getElementById("btn-close-detail");
+  const btnRefresh    = document.getElementById("btn-refresh");
+
+  // ── 工具函数 ─────────────────────────────────────────────────────────────────
+  function setStatus(el, msg, type = "") {
+    el.textContent = msg;
+    el.className = "status-bar" + (type ? " " + type : "");
+  }
+
+  function getHeaders() {
+    const h = { "Content-Type": "application/json" };
+    if (authToken) h["x-auth-token"] = authToken;
+    return h;
+  }
+
+  async function apiFetch(path, options = {}) {
+    const res = await fetch(path, {
+      ...options,
+      headers: { ...getHeaders(), ...(options.headers || {}) },
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+    return data;
+  }
+
+  function formatTime(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    return d.toLocaleString("zh-CN", { month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit" });
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function badgeHtml(status) {
+    return `<span class="badge badge-${status}">${status}</span>`;
+  }
+
+  // ── 初始化 ───────────────────────────────────────────────────────────────────
+  async function init() {
+    // 读取 URL 里的 taskId 参数
+    const params = new URLSearchParams(window.location.search);
+    const urlTaskId = params.get("taskId");
+    if (urlTaskId) {
+      selectedTaskId = urlTaskId;
+    }
+
+    // 恢复 token
+    authToken = localStorage.getItem("auth_token") || "";
+    inputToken.value = authToken;
+
+    // 加载服务器配置
+    try {
+      const cfg = await apiFetch("/api/config");
+      vapidPublicKey = cfg.vapidPublicKey || "";
+      if (!cfg.pushEnabled) {
+        setStatus(pushStatus, "服务器未配置 VAPID keys，推送不可用", "err");
+        btnEnablePush.disabled = true;
+      } else {
+        setStatus(pushStatus, "推送服务就绪，点击按钮订阅", "info");
+      }
+    } catch (e) {
+      setStatus(pushStatus, "无法加载配置: " + e.message, "err");
+    }
+
+    // 注册 Service Worker
+    await registerSW();
+
+    // 初次加载任务列表
+    await refreshTasks();
+
+    // 如果 URL 里有 taskId，展开详情
+    if (selectedTaskId) {
+      const task = tasks.find(t => t.id === selectedTaskId);
+      if (task) showDetail(task);
+    }
+
+    // 每 3 秒轮询
+    startPoll();
+  }
+
+  // ── Service Worker & Push ────────────────────────────────────────────────────
+  async function registerSW() {
+    if (!("serviceWorker" in navigator)) {
+      setStatus(pushStatus, "浏览器不支持 Service Worker", "err");
+      return;
+    }
+    try {
+      await navigator.serviceWorker.register("/sw.js");
+      console.log("[sw] Service Worker 注册成功");
+    } catch (e) {
+      console.error("[sw] 注册失败:", e);
+    }
+  }
+
+  /**
+   * 将 base64url 字符串转换为 Uint8Array（VAPID 公钥需要）
+   */
+  function urlBase64ToUint8Array(base64String) {
+    const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+    const base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+    const raw = atob(base64);
+    return Uint8Array.from([...raw].map(c => c.charCodeAt(0)));
+  }
+
+  async function enablePush() {
+    if (!vapidPublicKey) {
+      setStatus(pushStatus, "服务器未配置 VAPID 公钥，无法订阅", "err");
+      return;
+    }
+    if (!("PushManager" in window)) {
+      setStatus(pushStatus, "浏览器不支持 Web Push", "err");
+      return;
+    }
+
+    // 申请通知权限
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") {
+      setStatus(pushStatus, "通知权限被拒绝，请在浏览器设置中开启", "err");
+      return;
+    }
+
+    try {
+      setStatus(pushStatus, "正在订阅...", "info");
+      const reg = await navigator.serviceWorker.ready;
+      const sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
+      });
+
+      // 发送订阅到服务器
+      await apiFetch("/api/push/subscribe", {
+        method: "POST",
+        body: JSON.stringify({ subscription: sub.toJSON() }),
+      });
+
+      pushSubscription = sub;
+      localStorage.setItem("push_subscribed", "1");
+      setStatus(pushStatus, "✅ 推送通知已启用", "ok");
+      btnEnablePush.style.display = "none";
+      btnDisablePush.style.display = "";
+    } catch (e) {
+      setStatus(pushStatus, "订阅失败: " + e.message, "err");
+    }
+  }
+
+  async function disablePush() {
+    try {
+      if (pushSubscription) {
+        await apiFetch("/api/push/unsubscribe", {
+          method: "POST",
+          body: JSON.stringify({ endpoint: pushSubscription.endpoint }),
+        });
+        await pushSubscription.unsubscribe();
+        pushSubscription = null;
+      }
+      localStorage.removeItem("push_subscribed");
+      setStatus(pushStatus, "已取消推送订阅", "info");
+      btnEnablePush.style.display = "";
+      btnDisablePush.style.display = "none";
+    } catch (e) {
+      setStatus(pushStatus, "取消失败: " + e.message, "err");
+    }
+  }
+
+  // ── 任务列表 ─────────────────────────────────────────────────────────────────
+  async function refreshTasks() {
+    try {
+      tasks = await apiFetch("/api/tasks");
+      renderTaskList();
+      if (selectedTaskId) {
+        const task = tasks.find(t => t.id === selectedTaskId);
+        if (task) renderDetail(task);
+      }
+    } catch (e) {
+      // 静默失败（轮询中不弹提示）
+      console.warn("[poll] 刷新失败:", e.message);
+    }
+  }
+
+  function renderTaskList() {
+    if (!tasks.length) {
+      taskList.innerHTML = '<div class="empty-hint">暂无任务，发送第一个任务吧</div>';
+      return;
+    }
+    taskList.innerHTML = tasks.map(t => `
+      <div class="task-item${t.id === selectedTaskId ? " selected" : ""}"
+           data-id="${t.id}">
+        <div class="task-item-header">
+          <div class="task-title">${escapeHtml(t.title)}</div>
+          ${badgeHtml(t.status)}
+        </div>
+        <div class="task-time">更新：${formatTime(t.updatedAt)}</div>
+      </div>
+    `).join("");
+
+    // 绑定点击事件
+    taskList.querySelectorAll(".task-item").forEach(el => {
+      el.addEventListener("click", () => {
+        const task = tasks.find(t => t.id === el.dataset.id);
+        if (task) showDetail(task);
+      });
+    });
+  }
+
+  // ── 任务详情 ─────────────────────────────────────────────────────────────────
+  function showDetail(task) {
+    selectedTaskId = task.id;
+    // 更新 URL（不刷新页面）
+    const url = new URL(window.location.href);
+    url.searchParams.set("taskId", task.id);
+    window.history.replaceState({}, "", url.toString());
+
+    cardDetail.style.display = "";
+    renderDetail(task);
+    renderTaskList(); // 更新选中状态
+    cardDetail.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function renderDetail(task) {
+    const promptsHtml = task.promptHistory.length
+      ? task.promptHistory.map((p, i) =>
+          `<div class="prompt-item"><span style="color:#4455ff;font-size:0.72rem;font-weight:700;">PROMPT ${i + 1}</span><br>${escapeHtml(p)}</div>`
+        ).join("")
+      : '<div style="color:#404060;font-size:0.85rem;">（无历史）</div>';
+
+    const resultHtml = task.result
+      ? `<pre class="code-block">${escapeHtml(JSON.stringify(task.result, null, 2))}</pre>`
+      : '<div style="color:#404060;font-size:0.85rem;">（无结果）</div>';
+
+    const errorHtml = task.error
+      ? `<pre class="code-block" style="border-color:#4a1020;color:#ff9090;">${escapeHtml(task.error)}</pre>`
+      : "";
+
+    detailContent.innerHTML = `
+      <div class="detail-meta">
+        <span>ID: <code style="font-size:0.78rem;color:#4455ff">${task.id.slice(0, 8)}…</code></span>
+        <span>状态: ${badgeHtml(task.status)}</span>
+        <span>创建: ${formatTime(task.createdAt)}</span>
+        <span>更新: ${formatTime(task.updatedAt)}</span>
+      </div>
+      <div style="font-weight:600;font-size:1rem;margin-bottom:4px;">${escapeHtml(task.title)}</div>
+
+      <div class="detail-section">
+        <div class="detail-section-title">历史指令</div>
+        ${promptsHtml}
+      </div>
+
+      <div class="detail-section">
+        <div class="detail-section-title">执行结果</div>
+        ${resultHtml}
+      </div>
+
+      ${task.error ? `
+      <div class="detail-section">
+        <div class="detail-section-title" style="color:#ff5050;">错误信息</div>
+        ${errorHtml}
+      </div>` : ""}
+
+      <hr class="divider" />
+      <div class="detail-section-title">补充指令</div>
+      <div class="input-row">
+        <textarea id="reply-input" rows="2" placeholder="追加一句指令，继续在同一个 Codex thread 中执行..."></textarea>
+      </div>
+      <button class="btn btn-primary btn-sm" id="btn-reply" style="margin-top:8px;width:100%;"
+        ${task.status === "running" || task.status === "queued" ? "disabled" : ""}>
+        📨 发送补充命令
+      </button>
+      <div class="status-bar" id="reply-status"></div>
+    `;
+
+    // 绑定补充指令按钮
+    document.getElementById("btn-reply").addEventListener("click", sendReply);
+  }
+
+  async function sendReply() {
+    if (!selectedTaskId) return;
+    const replyInput = document.getElementById("reply-input");
+    const replyStatus = document.getElementById("reply-status");
+    const prompt = replyInput.value.trim();
+    if (!prompt) {
+      setStatus(replyStatus, "请输入补充指令", "err");
+      return;
+    }
+    const btn = document.getElementById("btn-reply");
+    btn.disabled = true;
+    setStatus(replyStatus, "发送中...", "info");
+    try {
+      const task = await apiFetch(`/api/tasks/${selectedTaskId}/reply`, {
+        method: "POST",
+        body: JSON.stringify({ prompt }),
+      });
+      // 更新本地缓存
+      const idx = tasks.findIndex(t => t.id === task.id);
+      if (idx !== -1) tasks[idx] = task;
+      renderTaskList();
+      renderDetail(task);
+      replyInput.value = "";
+      setStatus(replyStatus, "✅ 已发送，等待 Codex 响应...", "ok");
+    } catch (e) {
+      setStatus(replyStatus, "发送失败: " + e.message, "err");
+      btn.disabled = false;
+    }
+  }
+
+  // ── 发送新任务 ───────────────────────────────────────────────────────────────
+  async function sendTask() {
+    const prompt = inputPrompt.value.trim();
+    if (!prompt) {
+      setStatus(sendStatus, "请输入任务内容", "err");
+      return;
+    }
+    btnSend.disabled = true;
+    setStatus(sendStatus, '<span class="spinner"></span> 发送中...', "info");
+    try {
+      const task = await apiFetch("/api/tasks", {
+        method: "POST",
+        body: JSON.stringify({ prompt }),
+      });
+      tasks.unshift(task);
+      renderTaskList();
+      inputPrompt.value = "";
+      setStatus(sendStatus, "✅ 任务已创建，Codex 正在处理...", "ok");
+      showDetail(task);
+    } catch (e) {
+      setStatus(sendStatus, "发送失败: " + e.message, "err");
+    } finally {
+      btnSend.disabled = false;
+    }
+  }
+
+  // ── 轮询 ────────────────────────────────────────────────────────────────────
+  function startPoll() {
+    if (pollTimer) clearInterval(pollTimer);
+    pollTimer = setInterval(refreshTasks, 3000);
+  }
+
+  // ── 事件绑定 ─────────────────────────────────────────────────────────────────
+  inputToken.addEventListener("change", () => {
+    authToken = inputToken.value.trim();
+    localStorage.setItem("auth_token", authToken);
+  });
+
+  btnEnablePush.addEventListener("click", enablePush);
+  btnDisablePush.addEventListener("click", disablePush);
+
+  btnSend.addEventListener("click", sendTask);
+  inputPrompt.addEventListener("keydown", e => {
+    // Ctrl/Cmd + Enter 发送
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") sendTask();
+  });
+
+  btnRefresh.addEventListener("click", refreshTasks);
+
+  btnCloseDetail.addEventListener("click", () => {
+    selectedTaskId = null;
+    cardDetail.style.display = "none";
+    const url = new URL(window.location.href);
+    url.searchParams.delete("taskId");
+    window.history.replaceState({}, "", url.toString());
+    renderTaskList();
+  });
+
+  // ── 启动 ──────────────────────────────────────────────────────────────────────
+  init();
+})();
+</script>
+</body>
+</html>
